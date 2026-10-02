@@ -3,6 +3,7 @@ generated/
 .databricks/
 .vscode/
 mlflow.db
+parity_report.json
 app/frontend/node_modules/
 app/frontend/.vite/
 app/.venv/

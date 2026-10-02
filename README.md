@@ -16,6 +16,7 @@ Dog-only synthetic data and a Databricks App for request-time diagnostic next-st
 - Genie and Knowledge Assistant provide similar-case evidence and curated diagnostic guidance; PubMed adds supplementary literature context.
 - The custom agent exposes `/responses` from `agent_app/` using MLflow `AgentServer`; it uses the same core tool names, prompt contract, and JSON response shape as the Supervisor.
 - Both targets call `query_pubmed` during runtime. PubMed failures return structured unavailable payloads and do not block recommendations.
+- The `agents_sdk` target runs inside the FastAPI app (`app/backend/agent/`) and replaces the deprecated Supervisor. Code gathers evidence (triage, history and duplicate audit, then Genie, Knowledge Assistant and PubMed in parallel), one OpenAI Agents SDK call synthesizes a schema-validated recommendation, and code enforces duplicate-test suppression. Its LLM endpoint comes from `NBA_AGENT_LLM_ENDPOINT` and traces go to the bundle's MLflow experiment. It is not the default yet: the Supervisor stays default until `make parity` passes against the live workspace.
 
 ## What Is Baseline
 
@@ -81,9 +82,13 @@ npm --prefix app/frontend run dev
 
 ```bash
 make py-compile
+make test
 npm --prefix app/frontend run build
 databricks bundle validate -t fevm
 make smoke TARGET=fevm
+make parity   # live: runs sample cases through supervisor and agents_sdk, exits non-zero if the gate fails
 ```
+
+`make test` needs `pip install -r requirements-dev.txt`. `make parity` writes `parity_report.json` and passes only if `agents_sdk` completes every case the Supervisor does, never recommends a suppressed duplicate, and agrees on action type for at least 80% of cases.
 
 See `docs/architecture.md` for runtime boundaries and `docs/development.md` for day-to-day commands.

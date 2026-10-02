@@ -1,7 +1,7 @@
 TARGET ?= fevm
 PROFILE ?= FEVM
 
-.PHONY: frontend-build validate deploy bootstrap custom-agent-run app-run smoke cleanup-legacy full-deploy py-compile test
+.PHONY: frontend-build validate deploy bootstrap custom-agent-run app-run smoke cleanup-legacy full-deploy py-compile test parity
 
 frontend-build:
 	npm --prefix app/frontend run build
@@ -34,3 +34,6 @@ py-compile:
 
 test:
 	python -m pytest tests
+
+parity:
+	PYTHONPATH=app python scripts/compare_agent_targets.py --baseline supervisor --candidate agents_sdk --output parity_report.json
