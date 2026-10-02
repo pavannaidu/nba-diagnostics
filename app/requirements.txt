@@ -3,3 +3,6 @@ uvicorn[standard]>=0.30.0
 requests>=2.32.0
 databricks-sdk>=0.30.0
 pydantic>=2.8.0
+openai-agents>=0.4.1
+databricks-openai>=0.13.0
+mlflow>=3.10.0

@@ -94,15 +94,29 @@ class DatabricksRuntimeClient:
             headers.setdefault("X-Databricks-Authorization", authorization)
         return headers
 
-    def execute_statement(self, statement: str) -> dict[str, Any]:
+    def execute_statement(
+        self,
+        statement: str,
+        parameters: dict[str, str | int] | None = None,
+    ) -> dict[str, Any]:
+        request_body: dict[str, Any] = {
+            "statement": statement,
+            "warehouse_id": self.settings.warehouse_id,
+            "wait_timeout": "50s",
+        }
+        if parameters:
+            request_body["parameters"] = [
+                {
+                    "name": name,
+                    "value": str(value),
+                    "type": "INT" if isinstance(value, int) else "STRING",
+                }
+                for name, value in parameters.items()
+            ]
         response = requests.post(
             f"{self.api_host}/api/2.0/sql/statements/",
             headers=self.request_headers(),
-            json={
-                "statement": statement,
-                "warehouse_id": self.settings.warehouse_id,
-                "wait_timeout": "50s",
-            },
+            json=request_body,
             timeout=90,
         )
         response.raise_for_status()
@@ -112,15 +126,65 @@ class DatabricksRuntimeClient:
             raise RuntimeError(payload.get("status", {}).get("error", {}).get("message", str(payload)))
         return payload
 
-    def fetch_rows(self, statement: str) -> list[list[Any]]:
-        payload = self.execute_statement(statement)
+    def fetch_rows(
+        self,
+        statement: str,
+        parameters: dict[str, str | int] | None = None,
+    ) -> list[list[Any]]:
+        payload = self.execute_statement(statement, parameters)
         return payload.get("result", {}).get("data_array", [])
 
-    def fetch_json_scalar(self, statement: str) -> Any:
-        rows = self.fetch_rows(statement)
+    def fetch_json_scalar(
+        self,
+        statement: str,
+        parameters: dict[str, str | int] | None = None,
+    ) -> Any:
+        rows = self.fetch_rows(statement, parameters)
         if not rows or not rows[0]:
             return None
         return maybe_json_load(rows[0][0])
+
+    def query_genie_space(
+        self,
+        space_id: str,
+        question: str,
+        *,
+        timeout_seconds: int = 120,
+        poll_interval_seconds: float = 3.0,
+    ) -> dict[str, Any]:
+        started = requests.post(
+            f"{self.api_host}/api/2.0/genie/spaces/{space_id}/start-conversation",
+            headers=self.request_headers(),
+            json={"content": question},
+            timeout=30,
+        )
+        started.raise_for_status()
+        payload = started.json()
+        conversation_id = payload.get("conversation_id")
+        if not conversation_id and isinstance(payload.get("conversation"), dict):
+            conversation_id = payload["conversation"].get("conversation_id") or payload["conversation"].get("id")
+        message_id = payload.get("message_id")
+        if not message_id and isinstance(payload.get("message"), dict):
+            message_id = payload["message"].get("message_id") or payload["message"].get("id")
+        if not conversation_id or not message_id:
+            raise RuntimeError(f"Unable to resolve Genie conversation identifiers: {payload}")
+
+        deadline = time.time() + timeout_seconds
+        while time.time() < deadline:
+            response = requests.get(
+                (
+                    f"{self.api_host}/api/2.0/genie/spaces/{space_id}/conversations/"
+                    f"{conversation_id}/messages/{message_id}"
+                ),
+                headers=self.request_headers(),
+                timeout=30,
+            )
+            response.raise_for_status()
+            message = response.json()
+            if str(message.get("status", "")).upper() in {"COMPLETED", "FAILED", "CANCELLED", "TIMEOUT"}:
+                return message
+            time.sleep(poll_interval_seconds)
+        raise RuntimeError(f"Genie conversation did not complete within {timeout_seconds} seconds.")
 
     def current_runtime_config(self) -> dict[str, str]:
         fq = f"{self.settings.catalog}.{self.settings.schema}.runtime_config"

@@ -28,6 +28,7 @@ class Settings:
     default_supervisor_endpoint: str | None
     supervisor_connect_timeout_seconds: int
     supervisor_read_timeout_seconds: int
+    agent_llm_endpoint: str
 
 
 @lru_cache(maxsize=1)
@@ -46,6 +47,7 @@ def get_settings() -> Settings:
         supervisor_read_timeout_seconds=int(
             os.getenv("NBA_SUPERVISOR_READ_TIMEOUT_SECONDS", "300")
         ),
+        agent_llm_endpoint=os.getenv("NBA_AGENT_LLM_ENDPOINT", "databricks-claude-sonnet-4-5"),
     )
 
 

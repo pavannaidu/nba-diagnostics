@@ -75,7 +75,22 @@ class RuntimeRepository:
             runtime_config,
             custom_agent_models,
         )
+        agent_llm_endpoint = self.settings.agent_llm_endpoint
+        agent_models = list(custom_agent_models)
+        if agent_llm_endpoint and agent_llm_endpoint not in {option["id"] for option in agent_models}:
+            agent_models.insert(0, {"id": agent_llm_endpoint, "label": agent_llm_endpoint})
         return [
+            {
+                "id": "agents_sdk",
+                "label": runtime_config.get("agents_sdk_label") or "Agents SDK (in-app)",
+                "transport": "in_process",
+                "endpoint": agent_llm_endpoint or None,
+                "available": bool(agent_llm_endpoint),
+                "default": default_target_id == "agents_sdk",
+                "detail": agent_llm_endpoint or "NBA_AGENT_LLM_ENDPOINT is not set.",
+                "model_options": agent_models,
+                "default_model_id": agent_llm_endpoint or agent_models[0]["id"],
+            },
             {
                 "id": "supervisor",
                 "label": runtime_config.get("supervisor_label") or "Supervisor Agent",

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import time
@@ -9,6 +10,7 @@ import uuid
 from functools import cached_property
 from typing import Any
 
+from .agent.pipeline import PipelineError, run_agent_pipeline
 from .databricks_client import DatabricksRuntimeClient
 from .models import EditableVisitInput
 from .recommendation_assembler import RecommendationAssembler
@@ -122,7 +124,21 @@ class RecommendationService:
                 or "agent unavailable"
             )
 
-    def run_live_recommendation(
+    def resolve_agent_model(self, target: dict[str, Any], model_id: str | None) -> dict[str, str] | None:
+        transport = target.get("transport")
+        if transport == "databricks_app":
+            return self.repository.resolve_custom_agent_model(model_id)
+        if transport == "in_process":
+            options = target.get("model_options") or []
+            resolved_id = model_id or target.get("default_model_id") or target.get("endpoint")
+            model = next((option for option in options if option["id"] == resolved_id), None)
+            if model is None:
+                allowed = ", ".join(option["id"] for option in options)
+                raise RuntimeError(f"Unknown agent model: {resolved_id}. Allowed models: {allowed}.")
+            return model
+        return None
+
+    async def run_live_recommendation(
         self,
         intake: EditableVisitInput,
         *,
@@ -132,13 +148,14 @@ class RecommendationService:
         overall_start = time.perf_counter()
         synthesis_duration_ms: int | None = None
         agent_run_id: str | None = None
-        target = self.repository.resolve_agent_target(agent_target_id)
-        custom_agent_model = (
-            self.repository.resolve_custom_agent_model(custom_agent_model_id)
-            if target.get("transport") == "databricks_app"
-            else None
+        target = await asyncio.to_thread(self.repository.resolve_agent_target, agent_target_id)
+        custom_agent_model = await asyncio.to_thread(self.resolve_agent_model, target, custom_agent_model_id)
+        in_process = target.get("transport") == "in_process"
+        agent_name = str(
+            custom_agent_model["id"]
+            if in_process and custom_agent_model
+            else target.get("endpoint") or await asyncio.to_thread(self.fallback_agent_name, agent_target_id)
         )
-        agent_name = str(target.get("endpoint") or self.fallback_agent_name(agent_target_id))
         parsed: dict[str, Any] | None = None
         request_id = uuid.uuid4().hex
         staged_payload_json = json.dumps(
@@ -147,24 +164,37 @@ class RecommendationService:
             ensure_ascii=True,
         )
 
-        try:
-            staged_payload_json = self.repository.stage_live_intake(request_id, intake)
-        except Exception as exc:  # noqa: BLE001
-            LOGGER.warning("Unable to stage live intake request %s: %s", request_id, exc)
+        if not in_process:
+            try:
+                staged_payload_json = await asyncio.to_thread(
+                    self.repository.stage_live_intake, request_id, intake
+                )
+            except Exception as exc:  # noqa: BLE001
+                LOGGER.warning("Unable to stage live intake request %s: %s", request_id, exc)
 
         try:
             synthesis_start = time.perf_counter()
-            agent_name, agent_payload = self.call_agent_target(
-                target,
-                build_runtime_prompt(request_id, staged_payload_json),
-                custom_agent_model_id=custom_agent_model["id"] if custom_agent_model else None,
-            )
-            parsed = parse_supervisor_response(agent_payload)
-            synthesis_duration_ms = int((time.perf_counter() - synthesis_start) * 1000)
+            if in_process:
+                parsed = await run_agent_pipeline(
+                    staged_payload_json,
+                    model_id=custom_agent_model["id"],
+                    dbx=self.dbx,
+                )
+                synthesis_duration_ms = parsed.get("synthesis_duration_ms")
+            else:
+                agent_name, agent_payload = await asyncio.to_thread(
+                    self.call_agent_target,
+                    target,
+                    build_runtime_prompt(request_id, staged_payload_json),
+                    custom_agent_model_id=custom_agent_model["id"] if custom_agent_model else None,
+                )
+                parsed = parse_supervisor_response(agent_payload)
+                synthesis_duration_ms = int((time.perf_counter() - synthesis_start) * 1000)
             agent_run_id = parsed.get("response_id")
             self.validate_runtime_tool_contract(parsed)
             total_duration_ms = int((time.perf_counter() - overall_start) * 1000)
-            return self.assembler.build_completed_result(
+            return await asyncio.to_thread(
+                self.assembler.build_completed_result,
                 intake=intake,
                 parsed_response=parsed,
                 supervisor_name=agent_name,
@@ -178,6 +208,10 @@ class RecommendationService:
             )
         except Exception as exc:  # noqa: BLE001
             LOGGER.warning("Live recommendation unavailable for patient %s: %s", intake.patient_id, exc)
+            if isinstance(exc, PipelineError):
+                parsed = exc.parsed
+                synthesis_duration_ms = exc.synthesis_duration_ms
+                agent_run_id = (parsed or {}).get("response_id")
             total_duration_ms = int((time.perf_counter() - overall_start) * 1000)
             if synthesis_duration_ms is None:
                 synthesis_duration_ms = total_duration_ms
@@ -185,7 +219,8 @@ class RecommendationService:
                 message = f"Live recommendation was unavailable: {exc}"
             else:
                 message = f"Live recommendation was unavailable: {type(exc).__name__}: {exc}"
-            return self.assembler.build_unavailable_result(
+            return await asyncio.to_thread(
+                self.assembler.build_unavailable_result,
                 intake=intake,
                 message=message,
                 total_duration_ms=total_duration_ms,

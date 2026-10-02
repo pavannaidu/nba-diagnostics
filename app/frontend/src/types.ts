@@ -6,7 +6,7 @@ export type AgentModelOption = {
 export type AgentTarget = {
   id: string;
   label: string;
-  transport: "model_serving" | "databricks_app";
+  transport: "model_serving" | "databricks_app" | "in_process";
   endpoint?: string | null;
   available: boolean;
   default: boolean;

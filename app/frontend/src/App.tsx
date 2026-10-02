@@ -137,6 +137,10 @@ function toTitleCase(value: string): string {
     .join(" ");
 }
 
+function targetUsesModel(targetId: string | undefined | null): boolean {
+  return targetId === "custom_agent" || targetId === "agents_sdk";
+}
+
 function classNames(...values: Array<string | false | null | undefined>): string {
   return values.filter(Boolean).join(" ");
 }
@@ -411,7 +415,10 @@ export default function App() {
         if (defaultTarget) {
           setSelectedAgentTargetId(defaultTarget.id);
         }
-        const customTarget = healthPayload.agent_targets.find((target) => target.id === "custom_agent");
+        const customTarget =
+          defaultTarget && targetUsesModel(defaultTarget.id)
+            ? defaultTarget
+            : healthPayload.agent_targets.find((target) => target.id === "custom_agent");
         const customModelOptions = customTarget?.model_options ?? [];
         const defaultCustomModel =
           customModelOptions.find((model) => model.id === customTarget?.default_model_id) ??
@@ -459,7 +466,10 @@ export default function App() {
     agentTargets.find((target) => target.available) ??
     agentTargets[0];
   const selectedAgentTargetLabel = selectedAgentTarget?.label ?? "Recommendation target";
-  const customAgentTarget = agentTargets.find((target) => target.id === "custom_agent");
+  const customAgentTarget =
+    selectedAgentTarget && targetUsesModel(selectedAgentTarget.id)
+      ? selectedAgentTarget
+      : agentTargets.find((target) => target.id === "custom_agent");
   const customAgentModelOptions: AgentModelOption[] = customAgentTarget?.model_options ?? [];
   const selectedCustomAgentModel =
     customAgentModelOptions.find((model) => model.id === selectedCustomAgentModelId) ??
@@ -467,13 +477,13 @@ export default function App() {
     customAgentModelOptions[0];
   const selectedCustomAgentModelLabel = selectedCustomAgentModel?.label ?? "Default model";
   const selectedRunTargetLabel =
-    selectedAgentTargetId === "custom_agent"
+    targetUsesModel(selectedAgentTargetId)
       ? `${selectedAgentTargetLabel} · ${selectedCustomAgentModelLabel}`
       : selectedAgentTargetLabel;
   const targetChangedSinceRun =
     Boolean(submittedAgentTargetId) && submittedAgentTargetId !== selectedAgentTargetId;
   const customAgentModelChangedSinceRun =
-    selectedAgentTargetId === "custom_agent" &&
+    targetUsesModel(selectedAgentTargetId) &&
     Boolean(submittedCustomAgentModelId) &&
     submittedCustomAgentModelId !== selectedCustomAgentModel?.id;
 
@@ -559,7 +569,7 @@ export default function App() {
 
   function selectAgentTarget(target: AgentTarget): void {
     setSelectedAgentTargetId(target.id);
-    if (target.id !== "custom_agent") {
+    if (!targetUsesModel(target.id)) {
       return;
     }
     const modelOptions = target.model_options ?? [];
@@ -625,13 +635,13 @@ export default function App() {
       const payload = await postJson<RecommendationRun>("/api/recommendations", {
         agent_target_id: selectedAgentTargetId,
         custom_agent_model_id:
-          selectedAgentTargetId === "custom_agent" ? selectedCustomAgentModel?.id ?? selectedCustomAgentModelId : null,
+          targetUsesModel(selectedAgentTargetId) ? selectedCustomAgentModel?.id ?? selectedCustomAgentModelId : null,
         intake: formState,
       });
       setSubmittedIntake(cloneIntake(formState));
       setSubmittedAgentTargetId(selectedAgentTargetId);
       setSubmittedCustomAgentModelId(
-        selectedAgentTargetId === "custom_agent" ? selectedCustomAgentModel?.id ?? selectedCustomAgentModelId : null
+        targetUsesModel(selectedAgentTargetId) ? selectedCustomAgentModel?.id ?? selectedCustomAgentModelId : null
       );
       setRunResult(payload);
       setSupportingEvidenceExpanded(false);
@@ -705,7 +715,7 @@ export default function App() {
               </button>
             ))}
           </div>
-          {selectedAgentTargetId === "custom_agent" && customAgentModelOptions.length > 1 ? (
+          {targetUsesModel(selectedAgentTargetId) && customAgentModelOptions.length > 1 ? (
             <label className="model-select-label">
               <span>Model</span>
               <select

@@ -31,7 +31,7 @@ def list_sample_cases() -> SampleCaseListOut:
 
 
 @router.post("/recommendations", response_model=RecommendationRunOut, operation_id="runRecommendation")
-def run_recommendation(payload: RecommendationRequestIn) -> RecommendationRunOut:
+async def run_recommendation(payload: RecommendationRequestIn) -> RecommendationRunOut:
     missing_fields = service.missing_fields(payload.intake)
     if missing_fields:
         return RecommendationRunOut(
@@ -42,7 +42,7 @@ def run_recommendation(payload: RecommendationRequestIn) -> RecommendationRunOut
         )
 
     try:
-        result = service.run_live_recommendation(
+        result = await service.run_live_recommendation(
             payload.intake,
             agent_target_id=payload.agent_target_id,
             custom_agent_model_id=payload.custom_agent_model_id,

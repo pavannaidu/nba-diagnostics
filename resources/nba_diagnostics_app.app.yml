@@ -9,6 +9,14 @@ resources:
           sql_warehouse:
             id: ${var.warehouse_id}
             permission: CAN_USE
+        - name: agent-llm
+          serving_endpoint:
+            name: ${var.custom_agent_llm_endpoint}
+            permission: CAN_QUERY
+        - name: agent-experiment
+          experiment:
+            experiment_id: ${resources.experiments.nba_agent_experiment.id}
+            permission: CAN_MANAGE
         - name: custom-diagnostic-agent
           app:
             name: idexx-nba-custom-agent-${bundle.target}

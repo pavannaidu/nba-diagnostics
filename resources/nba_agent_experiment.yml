@@ -1,0 +1,4 @@
+resources:
+  experiments:
+    nba_agent_experiment:
+      name: /Workspace/Users/${workspace.current_user.userName}/idexx-nba-diagnostics-${bundle.target}

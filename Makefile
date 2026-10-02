@@ -1,7 +1,7 @@
 TARGET ?= fevm
 PROFILE ?= FEVM
 
-.PHONY: frontend-build validate deploy bootstrap custom-agent-run app-run smoke cleanup-legacy full-deploy py-compile
+.PHONY: frontend-build validate deploy bootstrap custom-agent-run app-run smoke cleanup-legacy full-deploy py-compile test
 
 frontend-build:
 	npm --prefix app/frontend run build
@@ -30,4 +30,7 @@ cleanup-legacy:
 full-deploy: deploy bootstrap custom-agent-run app-run smoke
 
 py-compile:
-	python -m py_compile app/app.py app/backend/*.py scripts/*.py agent_app/agent_server/*.py
+	python -m py_compile app/app.py app/backend/*.py app/backend/agent/*.py scripts/*.py agent_app/agent_server/*.py
+
+test:
+	python -m pytest tests

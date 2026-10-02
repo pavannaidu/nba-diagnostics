@@ -21,6 +21,10 @@ env:
     value: "FEVM"
   - name: NBA_SAMPLE_VISIT_LIMIT
     value: "8"
+  - name: NBA_AGENT_LLM_ENDPOINT
+    valueFrom: "agent-llm"
+  - name: MLFLOW_EXPERIMENT_ID
+    valueFrom: "agent-experiment"
   - name: NBA_SUPERVISOR_CONNECT_TIMEOUT_SECONDS
     value: "15"
   - name: NBA_SUPERVISOR_READ_TIMEOUT_SECONDS

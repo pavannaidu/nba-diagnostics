@@ -15,7 +15,7 @@ class AgentModelOptionOut(BaseModel):
 class AgentTargetOut(BaseModel):
     id: str
     label: str
-    transport: Literal["model_serving", "databricks_app"]
+    transport: Literal["model_serving", "databricks_app", "in_process"]
     endpoint: str | None = None
     available: bool = False
     default: bool = False
