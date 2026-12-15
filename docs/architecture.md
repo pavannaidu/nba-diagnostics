@@ -5,8 +5,8 @@ This repo has two selectable serving targets behind one Clinical Diagnostic Supp
 ## Runtime Path
 
 1. The React app collects an editable dog visit intake.
-2. FastAPI stages the intake in `pavan_naidu.nba.live_intake_requests` for auditability.
-3. FastAPI reads `pavan_naidu.nba.runtime_config` to advertise available targets and resolve the selected target.
+2. FastAPI stages the intake in `pavan_naidu_catalog.nba.live_intake_requests` for auditability.
+3. FastAPI reads `pavan_naidu_catalog.nba.runtime_config` to advertise available targets and resolve the selected target.
 4. The selected target runs live tools in the same sequence:
    - `runtime_triage_intake` for payload-only cohort, acuity, quality, and routing evidence
    - `runtime_get_patient_history`

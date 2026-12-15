@@ -11,7 +11,7 @@ sync:
 
 variables:
   catalog:
-    default: pavan_naidu
+    default: pavan_naidu_catalog
   schema:
     default: nba
   warehouse_id:

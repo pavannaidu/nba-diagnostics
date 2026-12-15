@@ -15,7 +15,7 @@ from runtime_assets import (
 )
 
 
-DEFAULT_CATALOG = "pavan_naidu"
+DEFAULT_CATALOG = "pavan_naidu_catalog"
 DEFAULT_SCHEMA = "nba"
 DEFAULT_PROFILE = "FEVM"
 DEFAULT_WAREHOUSE_ID = "e0c50bf18fca9e7f"

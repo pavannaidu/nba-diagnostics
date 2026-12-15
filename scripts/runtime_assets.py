@@ -676,13 +676,13 @@ def ensure_genie_space(
     )
     if existing:
         details = get_genie_space(client, existing["space_id"], include_serialized=True)
+        # Bootstrap owns the full space config, so skip etag conflict detection.
         payload = api_json(
             client,
             "PATCH",
             f"/api/2.0/genie/spaces/{existing['space_id']}",
             body={
                 "description": description,
-                "etag": details.get("etag"),
                 "serialized_space": serialized_space,
                 "title": SPACE_TITLE,
                 "warehouse_id": warehouse_id,

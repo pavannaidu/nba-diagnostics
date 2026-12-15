@@ -14,7 +14,7 @@ if str(SCRIPT_DIR) not in sys.path:
 from generate_idexx_demo_data import execute_statements
 
 
-DEFAULT_CATALOG = "pavan_naidu"
+DEFAULT_CATALOG = "pavan_naidu_catalog"
 DEFAULT_SCHEMA = "nba"
 DEFAULT_PROFILE = "FEVM"
 DEFAULT_WAREHOUSE_ID = "e0c50bf18fca9e7f"

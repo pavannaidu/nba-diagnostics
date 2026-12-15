@@ -35,7 +35,7 @@ class Settings:
 def get_settings() -> Settings:
     return Settings(
         app_title=os.getenv("NBA_APP_TITLE", "IDEXX Next Best Action"),
-        catalog=os.getenv("DATABRICKS_CATALOG", "pavan_naidu"),
+        catalog=os.getenv("DATABRICKS_CATALOG", "pavan_naidu_catalog"),
         schema=os.getenv("DATABRICKS_SCHEMA", "nba"),
         warehouse_id=os.getenv("DATABRICKS_WAREHOUSE_ID", "e0c50bf18fca9e7f"),
         workspace_profile=os.getenv("DATABRICKS_PROFILE", "FEVM"),

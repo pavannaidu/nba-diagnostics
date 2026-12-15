@@ -28,7 +28,7 @@ CUSTOM_AGENT_MODEL_OPTIONS = [
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--catalog", default="pavan_naidu")
+    parser.add_argument("--catalog", default="pavan_naidu_catalog")
     parser.add_argument("--schema", default="nba")
     parser.add_argument("--warehouse-id", required=True)
     parser.add_argument("--guidance-volume-name", default="runtime_guidance")

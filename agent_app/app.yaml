@@ -17,7 +17,7 @@ env:
   - name: CHAT_PROXY_TIMEOUT_SECONDS
     value: "300"
   - name: DATABRICKS_CATALOG
-    value: "pavan_naidu"
+    value: "pavan_naidu_catalog"
   - name: DATABRICKS_SCHEMA
     value: "nba"
   - name: DATABRICKS_WAREHOUSE_ID

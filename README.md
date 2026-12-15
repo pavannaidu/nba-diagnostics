@@ -5,7 +5,7 @@ Dog-only synthetic data and a Databricks App for request-time diagnostic next-st
 ## What Is Runtime
 
 - `GET /api/sample-cases` loads reference intakes from synthetic gold views.
-- `GET /api/health` advertises selectable recommendation targets from `pavan_naidu.nba.runtime_config`.
+- `GET /api/health` advertises selectable recommendation targets from `pavan_naidu_catalog.nba.runtime_config`.
 - `POST /api/recommendations` submits the edited intake to the selected target, defaulting to the Supervisor endpoint.
 - Runtime UC tools provide patient facts, supplementary literature, and hard guardrails:
   - `runtime_triage_intake`
@@ -33,7 +33,7 @@ The visit-level gold views and legacy heuristic functions remain available for e
 
 ## Default Environment
 
-- Catalog: `pavan_naidu`
+- Catalog: `pavan_naidu_catalog`
 - Schema: `nba`
 - Bundle target: `fevm`
 - Databricks profile: `FEVM`

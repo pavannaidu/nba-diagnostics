@@ -334,7 +334,7 @@ def run_traced_tool(name: str, inputs: dict[str, Any], callback) -> str:
 
 @lru_cache(maxsize=1)
 def runtime_config() -> dict[str, str]:
-    catalog = os.getenv("DATABRICKS_CATALOG", "pavan_naidu")
+    catalog = os.getenv("DATABRICKS_CATALOG", "pavan_naidu_catalog")
     schema = os.getenv("DATABRICKS_SCHEMA", "nba")
     rows = fetch_rows(f"SELECT config_key, config_value FROM {catalog}.{schema}.runtime_config")
     return {
@@ -533,7 +533,7 @@ def triage_intake(payload_json: str) -> str:
 @function_tool
 def get_patient_history(payload_json: str) -> str:
     """Fetch compact longitudinal patient history using the full intake payload JSON string."""
-    catalog = os.getenv("DATABRICKS_CATALOG", "pavan_naidu")
+    catalog = os.getenv("DATABRICKS_CATALOG", "pavan_naidu_catalog")
     schema = os.getenv("DATABRICKS_SCHEMA", "nba")
     return run_traced_tool(
         "get_patient_history",
@@ -550,7 +550,7 @@ def get_patient_history(payload_json: str) -> str:
 @function_tool
 def get_recent_test_audit(payload_json: str) -> str:
     """Fetch recent same-test timing and duplicate suppression facts using the full intake payload JSON string."""
-    catalog = os.getenv("DATABRICKS_CATALOG", "pavan_naidu")
+    catalog = os.getenv("DATABRICKS_CATALOG", "pavan_naidu_catalog")
     schema = os.getenv("DATABRICKS_SCHEMA", "nba")
     return run_traced_tool(
         "get_recent_test_audit",
@@ -597,7 +597,7 @@ def query_pubmed(
     min_publication_year: int = 0,
 ) -> str:
     """Query the governed PubMed UC function for supplementary literature context."""
-    catalog = os.getenv("DATABRICKS_CATALOG", "pavan_naidu")
+    catalog = os.getenv("DATABRICKS_CATALOG", "pavan_naidu_catalog")
     schema = os.getenv("DATABRICKS_SCHEMA", "nba")
     try:
         result_limit = max(1, min(int(max_results), 5))
@@ -628,7 +628,7 @@ def query_pubmed(
 @function_tool
 def get_test_metadata(test_codes: str) -> str:
     """Fetch diagnostic catalog metadata using a JSON array string of selected and visible test codes."""
-    catalog = os.getenv("DATABRICKS_CATALOG", "pavan_naidu")
+    catalog = os.getenv("DATABRICKS_CATALOG", "pavan_naidu_catalog")
     schema = os.getenv("DATABRICKS_SCHEMA", "nba")
     return run_traced_tool(
         "get_test_metadata",
